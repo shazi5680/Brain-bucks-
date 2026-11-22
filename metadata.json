@@ -1,0 +1,6 @@
+{
+  "name": "BrainBucks",
+  "description": "A 100-level puzzle game with daily rewards, wallet dashboard, BB Draw bonus spinner, and an AI Puzzle Coach powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

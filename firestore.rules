@@ -1,0 +1,197 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.walletBalancePkr is int && data.walletBalancePkr >= 0 && data.walletBalancePkr <= 1000000 &&
+             data.totalEarningsPkr is int && data.totalEarningsPkr >= 0 && data.totalEarningsPkr <= 1000000 &&
+             data.levelEarningsPkr is int && data.levelEarningsPkr >= 0 && data.levelEarningsPkr <= 100 &&
+             data.bonusEarningsPkr is int && data.bonusEarningsPkr >= 0 && data.bonusEarningsPkr <= 100000 &&
+             data.totalWithdrawnPkr is int && data.totalWithdrawnPkr >= 0 && data.totalWithdrawnPkr <= 1000000 &&
+             data.completedLevels is list && data.completedLevels.size() <= 100 &&
+             (data.completedLevels.size() == 0 || data.completedLevels[0] is int) &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 100 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 3650 &&
+             data.lastDailyRewardDate is string && data.lastDailyRewardDate.size() <= 20 &&
+             data.lastDailyBonusDate is string && data.lastDailyBonusDate.size() <= 20 &&
+             data.lastBbDrawDate is string && data.lastBbDrawDate.size() <= 20 &&
+             data.bbDrawPoints is int && data.bbDrawPoints >= 0 && data.bbDrawPoints <= 1000000 &&
+             data.hintTokens is int && data.hintTokens >= 0 && data.hintTokens <= 10000 &&
+             data.freezeTokens is int && data.freezeTokens >= 0 && data.freezeTokens <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.type in ['LEVEL_REWARD', 'DAILY_REWARD', 'DAILY_BONUS', 'BB_DRAW', 'WITHDRAWAL'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amountPkr is int && data.amountPkr >= -100000 && data.amountPkr <= 100000 &&
+             data.bbPointsDelta is int && data.bbPointsDelta >= 0 && data.bbPointsDelta <= 10000 &&
+             data.levelNumber is int && data.levelNumber >= 0 && data.levelNumber <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidWithdrawal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.method in ['EASYPAISA', 'JAZZCASH', 'BANK_TRANSFER'] &&
+             data.accountTitle is string && data.accountTitle.size() >= 2 && data.accountTitle.size() <= 80 &&
+             data.accountNumber is string && data.accountNumber.size() >= 5 && data.accountNumber.size() <= 40 &&
+             data.amountPkr is int && data.amountPkr >= 10 && data.amountPkr <= 100000 &&
+             data.status in ['PENDING', 'PROCESSING', 'COMPLETED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'walletBalancePkr', 'totalEarningsPkr',
+                         'levelEarningsPkr', 'bonusEarningsPkr', 'totalWithdrawnPkr',
+                         'completedLevels', 'highestUnlockedLevel', 'dailyStreak',
+                         'lastDailyRewardDate', 'lastDailyBonusDate', 'lastBbDrawDate',
+                         'bbDrawPoints', 'hintTokens', 'freezeTokens', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'walletBalancePkr', 'totalEarningsPkr',
+                         'levelEarningsPkr', 'bonusEarningsPkr', 'totalWithdrawnPkr',
+                         'completedLevels', 'highestUnlockedLevel', 'dailyStreak',
+                         'lastDailyRewardDate', 'lastDailyBonusDate', 'lastBbDrawDate',
+                         'bbDrawPoints', 'hintTokens', 'freezeTokens', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().walletBalancePkr == 0 &&
+                       incoming().totalEarningsPkr == 0 &&
+                       incoming().levelEarningsPkr == 0 &&
+                       incoming().bonusEarningsPkr == 0 &&
+                       incoming().totalWithdrawnPkr == 0 &&
+                       incoming().completedLevels.size() == 0 &&
+                       incoming().highestUnlockedLevel == 1 &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       (
+                         // Action 1: Complete puzzle level or consume in-game booster
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'completedLevels', 'highestUnlockedLevel', 'levelEarningsPkr',
+                             'totalEarningsPkr', 'walletBalancePkr', 'hintTokens', 'freezeTokens', 'updatedAt'
+                           ]) &&
+                           incoming().levelEarningsPkr >= existing().levelEarningsPkr &&
+                           incoming().levelEarningsPkr <= existing().levelEarningsPkr + 1 &&
+                           incoming().totalEarningsPkr >= existing().totalEarningsPkr &&
+                           incoming().totalEarningsPkr <= existing().totalEarningsPkr + 1 &&
+                           incoming().walletBalancePkr >= existing().walletBalancePkr &&
+                           incoming().walletBalancePkr <= existing().walletBalancePkr + 1 &&
+                           incoming().completedLevels.size() >= existing().completedLevels.size()
+                         ) ||
+                         // Action 2: Claim Daily Reward or Daily Bonus
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'dailyStreak', 'lastDailyRewardDate', 'lastDailyBonusDate',
+                             'bonusEarningsPkr', 'totalEarningsPkr', 'walletBalancePkr', 'updatedAt'
+                           ]) &&
+                           incoming().bonusEarningsPkr >= existing().bonusEarningsPkr &&
+                           incoming().bonusEarningsPkr <= existing().bonusEarningsPkr + 10 &&
+                           (incoming().bonusEarningsPkr - existing().bonusEarningsPkr) == (incoming().totalEarningsPkr - existing().totalEarningsPkr) &&
+                           (incoming().bonusEarningsPkr - existing().bonusEarningsPkr) == (incoming().walletBalancePkr - existing().walletBalancePkr)
+                         ) ||
+                         // Action 3: Free BB Draw non-cash bonus perks only
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'lastBbDrawDate', 'bbDrawPoints', 'hintTokens', 'freezeTokens', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 4: Submit PKR withdrawal (exact conservation)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'walletBalancePkr', 'totalWithdrawnPkr', 'updatedAt'
+                           ]) &&
+                           incoming().walletBalancePkr < existing().walletBalancePkr &&
+                           (existing().walletBalancePkr - incoming().walletBalancePkr) >= 10 &&
+                           (existing().walletBalancePkr - incoming().walletBalancePkr) == (incoming().totalWithdrawnPkr - existing().totalWithdrawnPkr)
+                         ) ||
+                         // Action 5: Sync display profile fields
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'email', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'title', 'amountPkr', 'bbPointsDelta', 'levelNumber', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'title', 'amountPkr', 'bbPointsDelta', 'levelNumber', 'createdAt'
+                         ]) &&
+                         isValidTransaction(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+
+      match /withdrawals/{withdrawalId} {
+        allow get: if isOwner(userId) && isValidId(withdrawalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(withdrawalId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'method', 'accountTitle', 'accountNumber',
+                           'amountPkr', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'method', 'accountTitle', 'accountNumber',
+                           'amountPkr', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'PENDING' &&
+                         isValidWithdrawal(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

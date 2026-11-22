@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores puzzle progression, PKR reward balances, daily streaks, and non-cash BB Draw perks for an authenticated player.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Player email from Google Sign-In."
+        },
+        "walletBalancePkr": {
+          "type": "integer",
+          "description": "Current available PKR wallet balance."
+        },
+        "totalEarningsPkr": {
+          "type": "integer",
+          "description": "Lifetime PKR earned across levels and daily bonuses."
+        },
+        "levelEarningsPkr": {
+          "type": "integer",
+          "description": "PKR earned from puzzle levels (Rs. 1 per unique level)."
+        },
+        "bonusEarningsPkr": {
+          "type": "integer",
+          "description": "PKR earned from daily check-in rewards and daily bonuses."
+        },
+        "totalWithdrawnPkr": {
+          "type": "integer",
+          "description": "Total PKR requested for withdrawal."
+        },
+        "completedLevels": {
+          "type": "array",
+          "description": "List of completed puzzle level numbers (1 to 100)."
+        },
+        "highestUnlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked puzzle level (1 to 100)."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Consecutive daily reward streak count."
+        },
+        "lastDailyRewardDate": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD of the last daily reward claim."
+        },
+        "lastDailyBonusDate": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD of the last daily bonus claim."
+        },
+        "lastBbDrawDate": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD of the last free BB Draw bonus spin."
+        },
+        "bbDrawPoints": {
+          "type": "integer",
+          "description": "Non-cash BrainPoints accumulated from the free BB Draw activity."
+        },
+        "hintTokens": {
+          "type": "integer",
+          "description": "Available in-game hint tokens."
+        },
+        "freezeTokens": {
+          "type": "integer",
+          "description": "Available in-game timer freeze tokens."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "walletBalancePkr",
+        "totalEarningsPkr",
+        "levelEarningsPkr",
+        "bonusEarningsPkr",
+        "totalWithdrawnPkr",
+        "completedLevels",
+        "highestUnlockedLevel",
+        "dailyStreak",
+        "lastDailyRewardDate",
+        "lastDailyBonusDate",
+        "lastBbDrawDate",
+        "bbDrawPoints",
+        "hintTokens",
+        "freezeTokens",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RewardTransaction": {
+      "title": "RewardTransaction",
+      "description": "Immutable ledger entry for level rewards, daily bonuses, BB Draw non-cash perks, and withdrawals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["LEVEL_REWARD", "DAILY_REWARD", "DAILY_BONUS", "BB_DRAW", "WITHDRAWAL"],
+          "description": "Category of the ledger entry."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable description of the entry."
+        },
+        "amountPkr": {
+          "type": "integer",
+          "description": "PKR delta for the wallet."
+        },
+        "bbPointsDelta": {
+          "type": "integer",
+          "description": "Non-cash BB Draw BrainPoints earned."
+        },
+        "levelNumber": {
+          "type": "integer",
+          "description": "Puzzle level number if applicable (0 otherwise)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when transaction was recorded."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "title",
+        "amountPkr",
+        "bbPointsDelta",
+        "levelNumber",
+        "createdAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "User-submitted PKR withdrawal request with payout destination details.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "method": {
+          "type": "string",
+          "enum": ["EASYPAISA", "JAZZCASH", "BANK_TRANSFER"],
+          "description": "Selected payout channel."
+        },
+        "accountTitle": {
+          "type": "string",
+          "description": "Recipient account holder name."
+        },
+        "accountNumber": {
+          "type": "string",
+          "description": "Recipient mobile wallet or bank IBAN/account number."
+        },
+        "amountPkr": {
+          "type": "integer",
+          "description": "Requested withdrawal amount in PKR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "PROCESSING", "COMPLETED"],
+          "description": "Current processing status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when request was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "userId",
+        "method",
+        "accountTitle",
+        "accountNumber",
+        "amountPkr",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user game progress, PKR wallet summary, and daily activity state."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/RewardTransaction" },
+      "description": "User-scoped immutable reward and withdrawal transaction history."
+    },
+    "/users/{userId}/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "User-scoped PKR withdrawal requests."
+    }
+  }
+}

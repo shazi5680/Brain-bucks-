@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">BrainBucks</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_levels">Levels</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_coach">AI Coach</string>
+    <string name="sign_in_title">Welcome to BrainBucks</string>
+    <string name="sign_in_subtitle">Solve 100 fun puzzles, earn PKR rewards, claim daily bonuses, and unlock your Gemini AI Puzzle Coach.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="play_now">Play Now</string>
+    <string name="daily_rewards">Daily Rewards</string>
+    <string name="daily_bonus">Daily Bonus</string>
+    <string name="bb_draw_title">BB Draw</string>
+    <string name="bb_draw_subtitle">Free non-cash bonus activity • Win hints, time freezes &amp; BrainPoints (no entry fee)</string>
+</resources>
